@@ -23,6 +23,9 @@ Git Bash 기준이다. PowerShell에서는 `.venv\Scripts\python`, Linux와 macO
 python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[dev]" -c constraints.txt
 
+# 설치(사내: 패키지 저장소 없이 wheelhouse/에서만. Python 3.10, Windows 64비트)
+.venv/Scripts/python -m pip install --no-index --find-links wheelhouse -e ".[dev]" -c constraints.txt
+
 # 테스트: 전체, 파일 하나, 테스트 하나
 .venv/Scripts/python -m pytest -q
 .venv/Scripts/python -m pytest tests/parsing/test_tokens.py -q
@@ -45,7 +48,7 @@ python -m venv .venv
 - 게이트웨이의 규칙(지시 메시지, 재시도, 실패 분류)을 바꾸면 `app/llm/base.py`의 `GATEWAY_VERSION`을 올린다.
 - `tests/fixtures/`의 샘플과 테스트의 기준값은 고치지 않는다. 테스트가 실패하면 코드를 고친다.
 - 사내 실행 환경은 Python 3.10.11이다(D-003). 3.10 뒤에 생긴 문법과 표준 라이브러리 기능을 쓰지 않는다. ruff의 `target-version = "py310"`이 일부를 잡아 준다.
-- 의존성 버전은 `constraints.txt`에 고정한다. 버전을 올릴 때는 Python 3.10 지원과 라이선스를 다시 확인한다(D-009).
+- 의존성 버전은 `constraints.txt`에 고정한다. 버전을 올릴 때는 Python 3.10 지원과 라이선스를 다시 확인한다(D-009). 사내에서는 패키지 저장소에 연결되지 않으므로 `wheelhouse/`의 wheel도 함께 바꾼다(D-017, 방법은 `wheelhouse/README.md`).
 - 사내에서 LLM 연결을 확인하는 절차는 [docs/INHOUSE_LLM_CHECK.md](docs/INHOUSE_LLM_CHECK.md)에 있다.
 - 사내에서 실제 파일로 확인하는 절차는 [docs/INHOUSE_CHECK.md](docs/INHOUSE_CHECK.md)에, 저장소를 받은 뒤의 전체 순서는 [docs/INHOUSE_GUIDE.md](docs/INHOUSE_GUIDE.md)에 있다.
 

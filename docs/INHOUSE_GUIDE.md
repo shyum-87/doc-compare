@@ -46,12 +46,13 @@ git remote set-url --push origin no-push
 ```bash
 python --version
 python -m venv .venv
-.venv/Scripts/python -m pip install -e ".[dev]" -c constraints.txt
+.venv/Scripts/python -m pip install --no-index --find-links wheelhouse -e ".[dev]" -c constraints.txt
 .venv/Scripts/python -m pip freeze --exclude-editable
 ```
 
 - `python --version`이 3.10.11이 아니면 나온 버전을 적는다.
-- 패키지는 사내 PyPI 미러에서 받는다. 미러에 `constraints.txt`의 버전이 없어 설치가 실패하면 `-c constraints.txt`를 빼고 설치한 뒤 그 사실을 적는다.
+- 패키지는 저장소의 `wheelhouse/` 폴더에서만 받는다([D-017](DECISIONS.md)). 인터넷이나 사내 패키지 저장소에 연결하지 않는다. 이 폴더의 파일은 Python 3.10, Windows 64비트용이다.
+- pip 설정에 적힌 다른 주소 때문에 멈추거나 실패하면 `pip install` 바로 뒤에 `--isolated`를 더해 다시 실행한다. 이 옵션은 pip의 설정 파일과 환경변수를 읽지 않게 한다.
 - 마지막 명령의 출력에서 `이름==버전` 꼴의 줄만 적는다. `-e`로 시작하는 줄이나 `@` 뒤에 경로·주소가 붙은 줄은 적지 않는다. Python 3.10에서는 `exceptiongroup`과 `tomli`가 더 설치되는데, 이 둘의 버전이 특히 필요하다.
 
 자세한 내용은 사내 확인 절차 1절에 있다.
@@ -179,7 +180,7 @@ ERROR 줄의 사유:              (예: NOT_UTF8, 또는 internal error: KeyErro
 ```bash
 git pull origin main
 git log -1 --format=%h
-.venv/Scripts/python -m pip install -e ".[dev]" -c constraints.txt
+.venv/Scripts/python -m pip install --no-index --find-links wheelhouse -e ".[dev]" -c constraints.txt
 ```
 
 설치 명령은 `pyproject.toml`이나 `constraints.txt`가 바뀌었을 때만 필요하지만, 다시 실행해도 문제는 없다. 그 뒤 3단계부터 같은 순서로 다시 한다. 같은 파일을 다시 넣어 코드별 개수가 어떻게 달라졌는지 적으면 규칙을 고친 효과를 볼 수 있다.
@@ -197,7 +198,8 @@ git log -1 --format=%h
 |---|---|
 | `git clone`이 되지 않는다 | 사내에서 외부 저장소를 받는 방법은 사내 규정을 따른다. 그 방법이나 주소를 이 저장소에 적지 않는다. |
 | `python --version`이 3.10.11이 아니다 | 3.10.11을 가리키는 실행 파일로 `-m venv .venv`를 실행한다. Windows에 여러 버전이 있으면 `py -3.10 -m venv .venv`를 쓸 수 있다. 3.10.11이 없으면 나온 버전을 적고 계속한다. |
-| 설치할 때 버전을 찾지 못한다 | `-c constraints.txt`를 빼고 설치하고 그 사실과 설치된 버전을 적는다. |
+| 설치할 때 `subprocess-exited-with-error`가 나거나 연결이 거부된다 | 명령에 `--no-index --find-links wheelhouse`가 들어 있는지 본다. 들어 있는데도 그러면 `--isolated`를 더한다. |
+| 설치할 때 버전을 찾지 못한다 | Python이 3.10이고 Windows 64비트인지 본다. `wheelhouse/`의 파일은 그 환경용이다. 맞는데도 그러면 찾지 못한 패키지 이름을 적는다. |
 | 테스트가 실패한다 | 멈춘다. 테스트 이름과 오류 종류만 적는다. 사내에서 코드를 고치지 않는다. |
 | 샘플 실행의 출력이 4단계와 다르다 | 멈춘다. 다르게 나온 줄을 적는다. |
 | `ERROR app.parsing:`으로 시작하는 줄이 나온다 | 명령줄 쪽의 오류다. 사내 확인 절차 3절을 본다. 입력한 값이 그대로 보이는 줄은 옮기지 않는다. |

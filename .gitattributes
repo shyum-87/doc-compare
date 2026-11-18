@@ -1,2 +1,5 @@
 # Test fixtures are compared line by line and hashed: keep LF on every platform.
 tests/fixtures/**/*.md text eol=lf
+
+# Wheels are binary: never convert line endings.
+*.whl binary

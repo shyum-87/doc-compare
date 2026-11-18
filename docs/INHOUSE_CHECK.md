@@ -14,15 +14,15 @@
 git log -1 --format=%h
 ```
 
-Python 3.10.11에서 가상환경을 만들고 사내 PyPI 미러로 설치한다. `python --version`이 3.10.11이 아니면 나온 버전을 적어 온다.
+Python 3.10.11에서 가상환경을 만들고 저장소의 `wheelhouse/` 폴더에서 설치한다([D-017](DECISIONS.md)). `python --version`이 3.10.11이 아니면 나온 버전을 적어 온다.
 
 ```bash
 python --version
 python -m venv .venv
-.venv/Scripts/python -m pip install -e ".[dev]" -c constraints.txt
+.venv/Scripts/python -m pip install --no-index --find-links wheelhouse -e ".[dev]" -c constraints.txt
 ```
 
-미러에 `constraints.txt`의 버전이 없어 설치가 실패하면 `-c constraints.txt`를 빼고 설치한 뒤, 그 사실을 적어 온다.
+pip 설정에 적힌 다른 주소 때문에 멈추거나 실패하면 `pip install` 바로 뒤에 `--isolated`를 더한다. 그래도 실패하면 실패한 패키지 이름과 오류의 종류를 적어 온다.
 
 설치된 버전을 적어 둔다. Python 3.10에서는 pytest가 `exceptiongroup`과 `tomli`를 더 설치하는데, 이 둘은 `constraints.txt`에 없다.
 

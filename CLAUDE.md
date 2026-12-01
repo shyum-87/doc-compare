@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 현재 상태
 
-단위 ①(기반 + `rag_ko.md` 어댑터)과 단위 ②(LLM 게이트웨이)가 구현되어 있다. 단위 ①은 `rag_ko.md`와 `rag.md`를 요소 목록으로 읽고, 번역본 점검과 품질 점검을 한다. 단위 ②는 사내 OpenAI 호환 LLM을 호출하는 통로이며, 실제 사내 연동은 아직 확인하지 않았다. 단위 ③~⑥(체크리스트 추출, 판정, UI, 서식 검사)은 아직 없다. 전체 설계는 [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md)에 있으며, 다음 단위를 구현할 때는 이 문서의 §11(권장 파일 구성)과 §9(PoC 단계)를 따른다.
+단위 ①(기반 + `rag_ko.md` 어댑터)과 단위 ②(LLM 게이트웨이)가 구현되어 있다. 단위 ①은 `rag_ko.md`와 `rag.md`를 요소 목록으로 읽고, 번역본 점검과 품질 점검을 한다. 단위 ②는 사내 OpenAI 호환 LLM을 호출하는 통로이며, 사내에서 연결 확인 명령의 두 호출(텍스트, 구조화)이 `OK`로 끝나는 것을 확인했다(2026-12-01). 단위 ③~⑥(체크리스트 추출, 판정, UI, 서식 검사)은 아직 없다. 전체 설계는 [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md)에 있으며, 다음 단위를 구현할 때는 이 문서의 §11(권장 파일 구성)과 §9(PoC 단계)를 따른다.
 
 목표: DOCX/PDF 문서의 양식·필수 항목 검증(Use Case A)과 한국 기준 SOP ↔ 일본 SOP 비교(Use Case B).
 

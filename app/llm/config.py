@@ -21,6 +21,8 @@ REQUIRED_VARIABLES = (
     "DS_LLM_MODEL",
 )
 API_KEY_VARIABLE = "DS_OPENAI_API_KEY"
+USER_TYPE_VARIABLE = "DS_USER_TYPE"
+DEFAULT_USER_TYPE = "AD_ID"
 TIMEOUT_VARIABLE = "DS_LLM_TIMEOUT_SECONDS"
 DEFAULT_TIMEOUT_SECONDS = 60.0
 
@@ -33,6 +35,7 @@ class LLMSettings:
     user_id: str
     model: str
     api_key: str = "placeholder"
+    user_type: str = DEFAULT_USER_TYPE
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
 
     def __repr__(self) -> str:
@@ -77,6 +80,7 @@ def load_settings(env: Mapping[str, str]) -> SettingsResult:
             user_id=values["DS_USER_ID"],
             model=values["DS_LLM_MODEL"],
             api_key=(env.get(API_KEY_VARIABLE) or "").strip() or "placeholder",
+            user_type=(env.get(USER_TYPE_VARIABLE) or "").strip() or DEFAULT_USER_TYPE,
             timeout_seconds=timeout,
         )
     )

@@ -27,6 +27,7 @@
 | `DS_USER_ID` | 예 | 헤더 `User-Id`의 값 |
 | `DS_LLM_MODEL` | 예 | 모델 이름 |
 | `DS_OPENAI_API_KEY` | 아니오 | 없으면 `placeholder`를 보낸다 |
+| `DS_USER_TYPE` | 아니오 | 헤더 `User-Type`의 값. 없으면 `AD_ID` |
 | `DS_LLM_TIMEOUT_SECONDS` | 아니오 | 시도 한 번의 시간 제한(초). 없으면 60 |
 
 같은 변수가 환경과 파일에 모두 있으면 환경의 값을 쓴다.
@@ -78,7 +79,7 @@ Python이 직접 내는 Traceback이 나오면 예외 이름과 이 저장소 �
 | `CONFIG_INVALID: 이름` | 주소가 `http(s)://`로 시작하지 않거나 시간 제한이 양수가 아니다 | 값을 고친다 |
 | `CONNECTION_ERROR` | 주소에 연결하지 못했다 | 주소, 프록시 설정, 사내 인증서를 확인한다 |
 | `TIMEOUT` | 시간 제한 안에 응답이 오지 않았다 | `DS_LLM_TIMEOUT_SECONDS`를 늘려 다시 본다 |
-| `AUTH_ERROR (http 401/403)` | 인증값이나 식별 헤더가 거부되었다 | 인증값, 시스템 이름, 사용자 ID를 확인한다 |
+| `AUTH_ERROR (http 401/403)` | 인증값이나 식별 헤더가 거부되었다 | 인증값, 시스템 이름, 사용자 ID, 사용자 유형(`DS_USER_TYPE`)을 확인한다. 인증값이 그 주소(stg/prod)와 그 모델용으로 발급된 것인지도 본다. `DS_OPENAI_API_KEY`에 예시 글자가 남아 있지 않은지 본다 |
 | `BAD_REQUEST (http 404)` | 주소의 경로나 모델 이름이 틀렸을 가능성이 크다 | 주소가 `/chat/completions` 앞까지인지, 모델 이름이 맞는지 확인한다 |
 | `BAD_REQUEST (http 400/422)` | 요청의 어떤 값을 받지 않는다(예: `temperature`) | 사유와 상태 코드를 적어 온다. 사외에서 요청을 고친다 |
 | `RATE_LIMITED`, `SERVER_ERROR` | 한도 초과 또는 서버 쪽 오류 | 시간을 두고 다시 실행한다 |

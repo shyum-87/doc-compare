@@ -30,7 +30,13 @@ def test_all_values_make_settings():
 def test_defaults():
     settings = load_settings(FULL).settings
     assert settings.api_key == "placeholder"
+    assert settings.user_type == "AD_ID"
     assert settings.timeout_seconds == 60.0
+
+
+def test_the_user_type_can_be_set():
+    settings = load_settings({**FULL, "DS_USER_TYPE": " other-type "}).settings
+    assert settings.user_type == "other-type"
 
 
 def test_values_are_stripped():

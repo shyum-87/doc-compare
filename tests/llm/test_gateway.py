@@ -89,6 +89,12 @@ def test_the_fixed_headers(make_gateway):
     assert headers["Authorization"] == "Bearer placeholder"
 
 
+def test_the_user_type_of_the_settings_is_used(make_gateway, full_env):
+    wire = make_gateway(lambda request: completion(), {**full_env, "DS_USER_TYPE": "other-type"})
+    wire.gateway.complete(PROMPT, **IDS)
+    assert wire.requests[0].headers["User-Type"] == "other-type"
+
+
 def test_the_api_key_of_the_settings_is_used(make_gateway, full_env):
     wire = make_gateway(lambda request: completion(), {**full_env, "DS_OPENAI_API_KEY": "key"})
     wire.gateway.complete(PROMPT, **IDS)

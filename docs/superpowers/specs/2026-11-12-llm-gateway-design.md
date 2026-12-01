@@ -44,7 +44,7 @@
 | `DS_OPENAI_API_KEY` | 아니오 | SDK의 `api_key`. 없으면 `placeholder` |
 | `DS_LLM_TIMEOUT_SECONDS` | 아니오 | 시도 한 번의 시간 제한. 없으면 60 |
 
-- 헤더 `User-Type`의 값은 `AD_ID`로 고정한다.
+- 헤더 `User-Type`의 값은 `DS_USER_TYPE`(선택)에서 읽고, 없으면 `AD_ID`다.
 - 값이 없거나 공백뿐이면 없는 것으로 본다. 필수 값이 없으면 `CONFIG_MISSING`이다. 주소가 `http://`나 `https://`로 시작하지 않거나 시간 제한이 양수가 아니면 `CONFIG_INVALID`다.
 - **기본 주소는 없다.** 주소가 없으면 어디로도 보내지 않는다. SDK가 자기 환경변수(`OPENAI_BASE_URL` 등)로 주소를 정하는 일이 없도록 주소를 항상 직접 넘긴다.
 - 설정이 잘못되어도 게이트웨이를 만들 때 예외가 나지 않는다. 그 게이트웨이의 모든 호출이 `FAILED`를 돌려준다.

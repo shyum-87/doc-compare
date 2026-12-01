@@ -120,4 +120,4 @@ SYSTEM_DESIGN.md §5의 저장소들은 검토 후보일 뿐 도입이 확정된
 
 ## 사내 LLM 연동
 
-OpenAI 호환 API를 쓰는 공통 adapter는 `app/llm/`에 구현되어 있다. 설정은 환경변수 `DS_API_BASE_URL`, `DS_CREDENTIAL`, `DS_SYSTEM_NAME`, `DS_USER_ID`, `DS_LLM_MODEL`, `DS_OPENAI_API_KEY`에서 읽는다. 헤더 `x-dep-ticket`, `Send-System-Name`, `User-Id`, `User-Type`(값 `AD_ID`)을 붙이고, `Prompt-Msg-Id`와 `Completion-Msg-Id`는 **호출마다 새 UUID**를 발급한다. `DS_OPENAI_API_KEY`는 선택이고, 시간 제한은 `DS_LLM_TIMEOUT_SECONDS`(선택, 기본 60초)로 바꾼다. 처음의 골격 코드는 SYSTEM_DESIGN.md §6에 있다.
+OpenAI 호환 API를 쓰는 공통 adapter는 `app/llm/`에 구현되어 있다. 설정은 환경변수 `DS_API_BASE_URL`, `DS_CREDENTIAL`, `DS_SYSTEM_NAME`, `DS_USER_ID`, `DS_LLM_MODEL`, `DS_OPENAI_API_KEY`에서 읽는다. 헤더 `x-dep-ticket`, `Send-System-Name`, `User-Id`, `User-Type`(값 `AD_ID`)을 붙이고, `Prompt-Msg-Id`와 `Completion-Msg-Id`는 **호출마다 새 UUID**를 발급한다. `DS_OPENAI_API_KEY`는 선택이고, `User-Type`의 값은 `DS_USER_TYPE`(선택, 기본 `AD_ID`)으로, 시간 제한은 `DS_LLM_TIMEOUT_SECONDS`(선택, 기본 60초)로 바꾼다. 처음의 골격 코드는 SYSTEM_DESIGN.md §6에 있다.

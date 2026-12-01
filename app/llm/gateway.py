@@ -22,7 +22,6 @@ from app.models.llm import RETRYABLE, Attempt, LLMFailureReason, Message
 
 MAX_ATTEMPTS = 3
 BACKOFF_SECONDS = (1.0, 2.0)  # before the second and the third attempt
-USER_TYPE = "AD_ID"
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +91,7 @@ class LLMGateway(BaseLLM):
                     "x-dep-ticket": settings.credential,
                     "Send-System-Name": settings.system_name,
                     "User-Id": settings.user_id,
-                    "User-Type": USER_TYPE,
+                    "User-Type": settings.user_type,
                 },
                 http_client=self._http_client,
             )

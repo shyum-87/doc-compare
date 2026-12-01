@@ -82,6 +82,45 @@ def test_a_failed_structured_call(caplog):
     )
 
 
+def test_a_404_says_what_to_look_at(caplog):
+    error = httpx2.Response(404, json={"error": {"message": "body-of-the-error"}})
+    assert _run(caplog, _in_turn(error, completion(GOOD))) == 2
+    lines = _lines(caplog)
+    assert lines[0].startswith("ERROR app.llm: text call: FAILED BAD_REQUEST (http 404), ")
+    assert lines[1] == (
+        "ERROR app.llm: text call: http 404 means the address or DS_LLM_MODEL is not known there"
+    )
+
+
+@pytest.mark.parametrize(
+    ("changed", "hint"),
+    [
+        (
+            {"DS_API_BASE_URL": "http://gateway.test/v1/chat/completions"},
+            "DS_API_BASE_URL ends with /chat/completions: give the address up to v1",
+        ),
+        ({"DS_API_BASE_URL": "http://gateway.test/"}, "DS_API_BASE_URL does not end with /v1"),
+        ({"DS_LLM_MODEL": "model-value # note"}, "DS_LLM_MODEL has a space, a quote or a # in it"),
+        ({"DS_CREDENTIAL": "'ticket-value"}, "DS_CREDENTIAL has a space, a quote or a # in it"),
+    ],
+)
+def test_settings_that_look_wrong_are_named_without_their_values(caplog, changed, hint):
+    _run(caplog, lambda request: completion(GOOD), env={**FULL_ENV, **changed})
+    assert _lines(caplog)[0] == f"WARNING app.llm: settings: {hint}"
+    for value in changed.values():
+        assert value not in caplog.text
+
+
+def test_a_value_of_the_environment_that_replaces_the_file_is_named(caplog, tmp_path):
+    path = tmp_path / ".env"
+    path.write_text("DS_LLM_MODEL=model-of-the-file\n", "utf-8")
+    _run(caplog, lambda request: completion(GOOD), argv=("check", "--env-file", str(path)))
+    assert _lines(caplog)[0] == (
+        "WARNING app.llm: settings: the environment replaces the env file for: DS_LLM_MODEL"
+    )
+    assert "model-of-the-file" not in caplog.text
+
+
 def test_missing_settings_are_named_and_nothing_is_sent(caplog):
     sent = []
     env = {"DS_SYSTEM_NAME": "system-value", "DS_LLM_MODEL": "model-value"}

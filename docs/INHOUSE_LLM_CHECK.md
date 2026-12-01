@@ -58,6 +58,16 @@ ERROR app.llm: text call: FAILED AUTH_ERROR (http 401), attempts=1, 120 ms
 ERROR app.llm: cannot read the env file: FileNotFoundError
 ```
 
+설정값의 모양이 이상하면 호출 전에 `WARNING` 줄이 나온다. 변수의 이름만 나오고 값은 나오지 않는다.
+
+```text
+WARNING app.llm: settings: DS_API_BASE_URL does not end with /v1
+WARNING app.llm: settings: DS_LLM_MODEL has a space, a quote or a # in it
+WARNING app.llm: settings: the environment replaces the env file for: DS_LLM_MODEL
+```
+
+마지막 줄은 같은 이름의 환경변수가 이미 있어서 파일의 값이 쓰이지 않았다는 뜻이다.
+
 종료 코드는 두 호출이 모두 `OK`이면 0, 그 밖에는 2다. 텍스트 호출이 실패해도 구조화 호출은 한다.
 
 - `attempts`는 보낸 횟수다. 2 이상이면 재시도했거나(시간 초과, 연결 실패, 429, 5xx), 구조화 응답의 형식이 틀려 한 번 더 물은 것이다.

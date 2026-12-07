@@ -38,6 +38,9 @@ python -m venv .venv
 # 문서 한 건 읽기(번역본 + 원문). 한국어 기준 문서는 --original-language ko, --source 없이.
 .venv/Scripts/python -m app.parsing tests/fixtures/rag_ko/sample_bakery_sop.md --doc-id SOP-SAMPLE --version 1 --original-language vi --source tests/fixtures/rag/sample_bakery_sop.vi.md --out out/sample.json
 
+# 폴더째로 읽기. 문서 폴더마다 rag.md(한국어) 또는 rag_ko.md + rag.md(번역본 + 원문)가 있다.
+.venv/Scripts/python -m app.parsing batch <폴더> --out out/<이름>
+
 # 사내 LLM 연결 확인(사내에서만 의미가 있다). 종료 코드는 두 호출이 모두 OK이면 0, 아니면 2.
 .venv/Scripts/python -m app.llm check --env-file .env
 ```
@@ -62,6 +65,7 @@ python -m venv .venv
 
 흐름은 `app/parsing/ingest.py`의 `ingest()` 하나다. `reader.read_lines`(UTF-8, BOM 무시, sha256) → `line_parser.parse_lines`(줄 → 평평한 요소 목록 + 발견 항목) → `verify_line_coverage`(모든 줄이 어떤 요소에 들어갔는지 확인) → `Document` 순으로 진행된다. 번역본이면 원문(`rag.md`)도 같은 방식으로 읽은 뒤 `translation_check.check_translation`이 두 문서의 요소를 1:1로 짝짓고(D-008) 숫자·단위·코드 토큰을 비교한다(`tokens.py`). 마지막으로 `quality.decide_status`가 상태를 정한다.
 
+- `batch.py`는 폴더 아래의 문서 폴더를 모두 찾아 `ingest()`를 문서마다 부른다(D-018). `rag.md`만 있으면 한국어 문서, `rag_ko.md`가 있으면 번역본이고 원문의 언어는 `rag.md`의 글자로 알아낸다. 정하지 못하면 추측하지 않고 건너뛴다. 결과 폴더의 `summary.json`에만 이름과 본문이 없다.
 - 한국어 기준 문서(`original_language="ko"`)는 원문 없이 읽으며, 자기 자신이 `variant="source"`다. 번역본은 `"translated"`, 원문은 `"source"`다.
 - 입력 문제(읽기 실패, UTF-8 아님, 빈 문서)는 예외가 아니라 `Failure` → `FAILED`로 돌려준다. 그 밖의 예외는 바깥에서 잡아 `INTERNAL_ERROR`로 바꾼다. 호출자 실수(잘못된 언어, 한국어 문서에 원문 지정)만 `ValueError`로 올린다.
 - 발견 항목(`Finding`)은 `Document` 안에 넣지 않고 `element_id`로 요소를 가리킨다. 등급은 코드가 정한다(`findings.py`의 `INFO_CODES`, D-013). 새 코드를 만들면 `FindingCode` Literal에 추가하고, 문서 전체를 막는 코드라면 `DOCUMENT_SCOPE_CODES`에도 넣는다.

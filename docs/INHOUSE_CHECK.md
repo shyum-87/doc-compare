@@ -85,6 +85,49 @@ ERROR app.parsing.ingest: internal error: KeyError at tokens.py:120
 
 사용법 오류의 `usage:` 줄과 `error:` 줄은 입력한 값을 그대로 보여 주고, Python이 직접 내는 Traceback에는 폴더 경로가 나온다. 둘 다 옮기지 않는다. Traceback이 나오면 예외 이름과 이 저장소 파일의 `파일 이름:줄 번호`만 적는다.
 
+## 3-1. 폴더째로 실행
+
+문서가 여러 건이면 폴더를 통째로 넣는다([D-018](DECISIONS.md)). 폴더 아래에서 `rag.md`나 `rag_ko.md`가 든 폴더를 모두 찾아 문서 한 건으로 읽는다. 깊이는 상관없고, 이미지 파일(png)은 읽지 않는다.
+
+| 문서 폴더에 있는 파일 | 읽는 방식 |
+|---|---|
+| `rag.md`만 | 한국어 문서로 읽는다 |
+| `rag_ko.md`와 `rag.md` | 번역본과 원문으로 읽고 대조한다. 원문의 언어는 `rag.md`의 글자로 알아낸다 |
+| `rag_ko.md`만 | `--original-language`를 주면 원문 없이 읽는다(`SOURCE_NOT_PROVIDED`). 주지 않으면 건너뛴다 |
+
+```bash
+.venv/Scripts/python -m app.parsing batch <기준 문서 폴더> --out out/aa
+.venv/Scripts/python -m app.parsing batch <대상 문서 폴더> --out out/bb
+echo $?
+```
+
+결과 폴더에는 세 가지가 생긴다.
+
+- `001.json`, `002.json`, ...: 문서별 결과. 문서 본문이 들어 있다.
+- `names.json`: 번호와 문서 폴더 이름의 대응. 문서 이름이 들어 있다.
+- `summary.json`: 문서별 번호, 상태, 언어, 요소 수, 발견 항목 코드별 개수. **이름과 본문이 없어 가지고 나올 수 있는 것은 이 파일뿐이다.**
+
+화면에도 같은 내용이 번호로만 나온다.
+
+```text
+INFO app.parsing.batch: document 1 of 12
+INFO app.parsing.batch: document 1: OK, language=vi (detected)
+ERROR app.parsing.batch: document 2: SKIPPED LANGUAGE_UNKNOWN
+INFO app.parsing.batch: documents: 12 (OK=7, REVIEW_REQUIRED=4, SKIPPED=1)
+INFO app.parsing.batch: findings: IMAGE_PRESENT=31, NUMBER_MISMATCH=5
+```
+
+종료 코드는 문서 중 가장 나쁜 것을 따른다(`OK` 0, `REVIEW_REQUIRED` 1, `FAILED`나 건너뜀 2). 한 문서가 실패해도 나머지는 계속 읽는다.
+
+건너뛴 사유는 두 가지다.
+
+| 사유 | 뜻 | 할 일 |
+|---|---|---|
+| `LANGUAGE_UNKNOWN` | 번역본이 있는데 원문의 언어를 정하지 못했다(원문이 없거나, 글자가 섞였거나, 원문이 한국어다) | 그 문서만 한 건씩 실행하며 `--original-language`를 준다. 폴더의 문서가 모두 같은 언어면 `batch`에 `--original-language`를 준다 |
+| `TRANSLATION_MISSING` | `rag.md`만 있는데 한국어가 아니다 | 번역본(`rag_ko.md`)을 만든 뒤 다시 실행한다 |
+
+`summary.json`의 `language_from`이 `detected`인 문서는 언어를 글자로 알아낸 것이다. `names.json`과 맞춰 보아 언어가 맞는지 확인한다. 인도 문서는 영어(`en`)로 나와야 한다.
+
 ## 4. 가지고 나올 것
 
 실행한 건마다 아래만 적는다.

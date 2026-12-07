@@ -48,6 +48,12 @@ def _spelling(path: Path) -> str:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:1] == ["batch"]:  # python -m app.parsing batch <folder> --out <folder>
+        from app.parsing.batch import main as batch_main
+
+        return batch_main(arguments[1:])
+    argv = arguments
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.original_language == "ko" and args.source is not None:

@@ -105,7 +105,7 @@ echo $?
 
 - `001.json`, `002.json`, ...: 문서별 결과. 문서 본문이 들어 있다.
 - `names.json`: 번호와 문서 폴더 이름의 대응. 문서 이름이 들어 있다.
-- `summary.json`: 문서별 번호, 상태, 언어, 요소 수, 발견 항목 코드별 개수. **이름과 본문이 없어 가지고 나올 수 있는 것은 이 파일뿐이다.**
+- `summary.json`: 문서별 번호, 상태, 언어, 요소 수, 발견 항목 코드별 개수, 읽지 않은 줄의 종류별 개수. **이름과 본문이 없어 가지고 나올 수 있는 것은 이 파일뿐이다.**
 
 화면에도 같은 내용이 번호로만 나온다.
 
@@ -114,7 +114,8 @@ INFO app.parsing.batch: document 1 of 12
 INFO app.parsing.batch: document 1: OK, language=vi (detected)
 ERROR app.parsing.batch: document 2: SKIPPED LANGUAGE_UNKNOWN
 INFO app.parsing.batch: documents: 12 (OK=7, REVIEW_REQUIRED=4, SKIPPED=1)
-INFO app.parsing.batch: findings: IMAGE_PRESENT=31, NUMBER_MISMATCH=5
+INFO app.parsing.batch: findings: IMAGE_PRESENT=31, UNCLASSIFIED_LINE=9
+INFO app.parsing.batch: unclassified: html_tag=2, rule_line=7
 ```
 
 종료 코드는 문서 중 가장 나쁜 것을 따른다(`OK` 0, `REVIEW_REQUIRED` 1, `FAILED`나 건너뜀 2). 한 문서가 실패해도 나머지는 계속 읽는다.
@@ -127,6 +128,25 @@ INFO app.parsing.batch: findings: IMAGE_PRESENT=31, NUMBER_MISMATCH=5
 | `TRANSLATION_MISSING` | `rag.md`만 있는데 한국어가 아니다 | 번역본(`rag_ko.md`)을 만든 뒤 다시 실행한다 |
 
 `summary.json`의 `language_from`이 `detected`인 문서는 언어를 글자로 알아낸 것이다. `names.json`과 맞춰 보아 언어가 맞는지 확인한다. 인도 문서는 영어(`en`)로 나와야 한다.
+
+`UNCLASSIFIED_LINE`은 읽는 규칙에 없는 모양이라 해석하지 않고 그대로 둔 줄이다. `unclassified:` 줄이 그 종류를 알려 준다. 번역본이면 번역본과 원문의 줄을 함께 센다.
+
+| 종류 | 줄의 모양 |
+|---|---|
+| `rule_line` | `---`, `***`, `___` 같은 구분선 |
+| `html_tag` | `<div>`, `<table>`, `<br>` 같은 HTML 태그로 시작한다 |
+| `html_comment` | `<!--`로 시작한다 |
+| `code_fence` | ```` ``` ````나 `~~~`로 시작한다 |
+| `quote` | `>`로 시작한다 |
+| `pipe_line` | `\|`로 시작하지만 표가 아니다(둘째 줄이 구분 줄이 아니다) |
+| `heading_like` | `#`으로 시작하지만 제목이 아니다(`#` 뒤에 빈칸이 없거나 `#`이 7개 이상이다) |
+| `page_marker_like` | `[PAGE`가 있지만 `[PAGE 3]`만 있는 줄이 아니다 |
+| `image_like` | `![`로 시작하지만 그림 줄의 형식이 아니다 |
+| `number_dot_number` | `2024. 5. 1 ...`처럼 번호 뒤에 다시 번호가 온다 |
+| `dash_line` | `-`만 있거나 `--`로 시작한다 |
+| `hidden_start` | 보이지 않는 글자로 시작한다 |
+| `line_break_inside` | 줄 안에 다른 도구가 줄바꿈으로 읽는 글자가 있다 |
+| `other` | 위에 없는 경우(목록 표시 바로 뒤에 보이지 않는 글자가 있다) |
 
 ## 4. 가지고 나올 것
 

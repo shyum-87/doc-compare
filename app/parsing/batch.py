@@ -8,7 +8,8 @@ too when the document was translated into Korean:
 
 The result folder gets one result file per document (001.json, ...), names.json (which
 number is which folder) and summary.json. Only summary.json is free of names and text:
-it holds numbers, statuses, languages, counts and finding codes.
+it holds numbers, statuses, languages, counts, finding codes and, for the lines that were
+not interpreted, which rule left them alone.
 
 Exit codes: the worst of the documents (0 = OK, 1 = REVIEW_REQUIRED, 2 = FAILED or
 skipped). 2 too when no document was found or a file of the result could not be written.
@@ -27,6 +28,7 @@ from typing import Any, Optional, Sequence, get_args
 
 from app.models.document import Language
 from app.parsing.ingest import PARSER_VERSION, ingest
+from app.parsing.line_parser import unclassified_shape
 
 SOURCE_NAME = "rag.md"
 TRANSLATED_NAME = "rag_ko.md"
@@ -56,6 +58,7 @@ class Entry:
     reason: Optional[str] = None  # why it was skipped or why it failed
     elements: Optional[int] = None
     findings: Optional[dict[str, int]] = None
+    unclassified: Optional[dict[str, int]] = None  # shape of the line -> count
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -67,6 +70,7 @@ class Entry:
             "reason": self.reason,
             "elements": self.elements,
             "findings": self.findings,
+            "unclassified": self.unclassified,
         }
 
 
@@ -150,6 +154,12 @@ def _read_one(
     )
     out.write_bytes(result.model_dump_json(indent=2).encode("utf-8"))
     counts = Counter(finding.code for finding in result.findings)
+    shapes = Counter(
+        unclassified_shape(element.text)
+        for document in result.documents
+        for element in document.elements
+        if element.kind == "unclassified"
+    )
     return Entry(
         number,
         result.status,
@@ -159,18 +169,22 @@ def _read_one(
         reason=result.failure.reason if result.failure is not None else None,
         elements=len(result.documents[0].elements) if result.documents else None,
         findings=dict(sorted(counts.items())),
+        unclassified=dict(sorted(shapes.items())),
     )
 
 
 def _summary(entries: Sequence[Entry]) -> dict[str, Any]:
     totals: Counter[str] = Counter()
+    shapes: Counter[str] = Counter()
     for entry in entries:
         totals.update(entry.findings or {})
+        shapes.update(entry.unclassified or {})
     return {
         "parser_version": PARSER_VERSION,
         "documents": len(entries),
         "statuses": dict(sorted(Counter(entry.status for entry in entries).items())),
         "findings": dict(sorted(totals.items())),
+        "unclassified": dict(sorted(shapes.items())),
         "entries": [entry.as_json() for entry in entries],
     }
 
@@ -270,4 +284,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "findings: %s",
         ", ".join(f"{code}={count}" for code, count in summary["findings"].items()) or "none",
     )
+    if summary["unclassified"]:
+        logger.info(
+            "unclassified: %s",
+            ", ".join(f"{shape}={count}" for shape, count in summary["unclassified"].items()),
+        )
     return max(EXIT_CODES[entry.status] for entry in entries)

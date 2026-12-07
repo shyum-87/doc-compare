@@ -310,6 +310,41 @@ class _Builder:
         self.flag("UNCLASSIFIED_LINE", element)
 
 
+def unclassified_shape(stripped: str) -> str:
+    """Why a line was not interpreted, as a fixed word. For reports: it holds no text.
+
+    The checks come in the order of parse_lines, so the word names the rule that left
+    the line alone.
+    """
+    if _hides(stripped[0]):
+        return "hidden_start"
+    if len(stripped.splitlines()) > 1:
+        return "line_break_inside"
+    if "[PAGE" in _squeezed(stripped).upper():
+        return "page_marker_like"
+    if stripped.startswith("#"):
+        return "heading_like"
+    if stripped.startswith("|"):
+        return "pipe_line"
+    if stripped.startswith("!["):
+        return "image_like"
+    if stripped.startswith(("```", "~~~")):
+        return "code_fence"
+    if stripped.startswith(">"):
+        return "quote"
+    if stripped.startswith("<!--"):
+        return "html_comment"
+    if _RULE_LINE_RE.fullmatch(stripped):
+        return "rule_line"
+    if _HTML_LINE_RE.match(stripped):
+        return "html_tag"
+    if _LIST_DOT_RE.fullmatch(stripped):
+        return "number_dot_number"
+    if stripped.startswith("-"):
+        return "dash_line"
+    return "other"
+
+
 def parse_lines(
     lines: tuple[str, ...], variant: Variant
 ) -> tuple[tuple[Element, ...], tuple[Finding, ...]]:

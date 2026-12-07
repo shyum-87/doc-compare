@@ -172,3 +172,55 @@ def test_the_single_document_command_still_works(tmp_path):
     argv = [str(KOREAN), "--doc-id", "D", "--version", "1", "--original-language", "ko"]
     assert main([*argv, "--out", str(out)]) == 0
     assert out.is_file()
+
+
+def test_the_summary_says_which_rule_left_a_line_alone(caplog, tmp_path):
+    root, out = tmp_path / "in", tmp_path / "out"
+    folder = root / "doc"
+    folder.mkdir(parents=True)
+    lines = [
+        "[PAGE 1]",
+        "# 1. 제목",
+        "본문 한 줄",
+        "---",
+        "```",
+        "> 인용",
+        "<div>",
+        "<!-- 주석 -->",
+        "| 표가 아닌 줄 |",
+        "#제목이 아닌 줄",
+        "[PAGE 2] 뒤에 글",
+        "![](그림.png)",
+        "2024. 5. 1 시행",
+        "--",
+    ]
+    (folder / "rag.md").write_bytes("\n".join(lines).encode("utf-8"))
+    assert _run(caplog, str(root), "--out", str(out)) == 1
+
+    summary = _summary(out)
+    expected = {
+        "code_fence": 1,
+        "dash_line": 1,
+        "heading_like": 1,
+        "html_comment": 1,
+        "html_tag": 1,
+        "image_like": 1,
+        "number_dot_number": 1,
+        "page_marker_like": 1,
+        "pipe_line": 1,
+        "quote": 1,
+        "rule_line": 1,
+    }
+    assert summary["unclassified"] == expected
+    assert summary["entries"][0]["unclassified"] == expected
+    assert summary["findings"]["UNCLASSIFIED_LINE"] == sum(expected.values())
+    assert "unclassified: code_fence=1" in caplog.text
+    assert "인용" not in caplog.text and "인용" not in (out / "summary.json").read_text("utf-8")
+
+
+def test_a_folder_without_such_lines_has_an_empty_count(caplog, tmp_path):
+    root, out = tmp_path / "in", tmp_path / "out"
+    _korean(root, "doc")
+    assert _run(caplog, str(root), "--out", str(out)) == 0
+    assert _summary(out)["unclassified"] == {}
+    assert "unclassified:" not in caplog.text

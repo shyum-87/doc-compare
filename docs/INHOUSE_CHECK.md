@@ -133,14 +133,13 @@ INFO app.parsing.batch: unclassified: html_tag=2, rule_line=7
 
 | 종류 | 줄의 모양 |
 |---|---|
-| `rule_line` | `---`, `***`, `___` 같은 구분선 |
+| `rule_line` | `---`, `***`, `___` 같은 구분선이 글 바로 아래에 붙어 있다(앞 줄이 비어 있으면 구분선으로 읽는다) |
 | `html_tag` | `<div>`, `<table>`, `<br>` 같은 HTML 태그로 시작한다 |
 | `html_comment` | `<!--`로 시작한다 |
 | `code_fence` | ```` ``` ````나 `~~~`로 시작한다 |
-| `quote` | `>`로 시작한다 |
 | `pipe_line` | `\|`로 시작하지만 표가 아니다(둘째 줄이 구분 줄이 아니다) |
 | `heading_like` | `#`으로 시작하지만 제목이 아니다(`#` 뒤에 빈칸이 없거나 `#`이 7개 이상이다) |
-| `page_marker_like` | `[PAGE`가 있지만 `[PAGE 3]`만 있는 줄이 아니다 |
+| `page_marker_like` | `[PAGE`가 있지만 `[PAGE 3]`이나 `![page 3](page003.png)`만 있는 줄이 아니다 |
 | `image_like` | `![`로 시작하지만 그림 줄의 형식이 아니다 |
 | `number_dot_number` | `2024. 5. 1 ...`처럼 번호 뒤에 다시 번호가 온다 |
 | `dash_line` | `-`만 있거나 `--`로 시작한다 |

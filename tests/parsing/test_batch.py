@@ -184,7 +184,7 @@ def test_the_summary_says_which_rule_left_a_line_alone(caplog, tmp_path):
         "본문 한 줄",
         "---",
         "```",
-        "> 인용",
+        "> 글로 읽는 줄",
         "<div>",
         "<!-- 주석 -->",
         "| 표가 아닌 줄 |",
@@ -208,14 +208,13 @@ def test_the_summary_says_which_rule_left_a_line_alone(caplog, tmp_path):
         "number_dot_number": 1,
         "page_marker_like": 1,
         "pipe_line": 1,
-        "quote": 1,
         "rule_line": 1,
     }
     assert summary["unclassified"] == expected
     assert summary["entries"][0]["unclassified"] == expected
     assert summary["findings"]["UNCLASSIFIED_LINE"] == sum(expected.values())
     assert "unclassified: code_fence=1" in caplog.text
-    assert "인용" not in caplog.text and "인용" not in (out / "summary.json").read_text("utf-8")
+    assert "주석" not in caplog.text and "주석" not in (out / "summary.json").read_text("utf-8")
 
 
 def test_a_folder_without_such_lines_has_an_empty_count(caplog, tmp_path):

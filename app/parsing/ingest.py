@@ -23,7 +23,7 @@ from app.parsing.reader import read_lines
 from app.parsing.translation_check import check_translation
 
 # Raise this whenever a parsing rule or a token rule changes.
-PARSER_VERSION = "0.1.0"
+PARSER_VERSION = "0.2.0"
 
 logger = logging.getLogger(__name__)
 

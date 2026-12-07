@@ -18,6 +18,7 @@ from app.models.document import (
     Locator,
     PageMarker,
     Paragraph,
+    Separator,
     Table,
     TableCell,
     Unclassified,
@@ -27,6 +28,8 @@ from app.models.document import (
 from app.models.findings import Finding, FindingCode, new_finding
 
 _PAGE_RE = re.compile(r"\[PAGE ?([0-9]{1,6})\]")
+# the picture of a whole page, in a document that was converted from a PDF
+_PAGE_IMAGE_RE = re.compile(r"!\[page ?([0-9]{1,6})\]\(page([0-9]{1,6})\.png\)")
 _HEADING_RE = re.compile(r"(#{1,6}) +(\S.*)")
 _HEADING_NUMBER_RE = re.compile(r"([0-9]+(?:\.[0-9]+)*)\.?\s+(\S.*)")
 _SEPARATOR_CELL_RE = re.compile(r":?-+:?")
@@ -173,10 +176,11 @@ class _Builder:
 
     def add(self, element: Element) -> None:
         self.elements.append(element)
-        if not self.seen_page_marker:
+        if not self.seen_page_marker and element.kind != "separator":
             self.before_first_page.append(element)
-        # an image inside a heading, a table, a list item or a paragraph is not read either
-        if element.kind not in ("image", "unclassified"):
+        # an image inside a heading, a table, a list item or a paragraph is not read either.
+        # The picture of a whole page is a page marker: its text follows the marker.
+        if element.kind not in ("image", "unclassified", "page_marker"):
             for offset, line in enumerate(element.raw.split("\n")):
                 if _IMAGE_MARK_RE.search(line):
                     self.flag("IMAGE_PRESENT", element, element.locator.line_start + offset)
@@ -299,6 +303,16 @@ class _Builder:
         self.add(element)
         return element
 
+    def separator(self, line_no: int, raw: str) -> None:
+        self.add(
+            Separator(
+                element_id=self.next_id(),
+                locator=self.locator(line_no, line_no),
+                raw=raw,
+                text="",
+            )
+        )
+
     def unclassified(self, stripped: str, line_no: int, raw: str) -> None:
         element = Unclassified(
             element_id=self.next_id(),
@@ -330,8 +344,6 @@ def unclassified_shape(stripped: str) -> str:
         return "image_like"
     if stripped.startswith(("```", "~~~")):
         return "code_fence"
-    if stripped.startswith(">"):
-        return "quote"
     if stripped.startswith("<!--"):
         return "html_comment"
     if _RULE_LINE_RE.fullmatch(stripped):
@@ -371,8 +383,12 @@ def parse_lines(
         # wrapped or broken up, is a marker and nothing else, or it is not interpreted
         if "[PAGE" in _squeezed(stripped).upper():
             match = _PAGE_RE.fullmatch(stripped)
+            picture = _PAGE_IMAGE_RE.fullmatch(stripped)
             if match:
                 builder.page_marker(int(match.group(1)), line_no, raw)
+            elif picture and int(picture.group(1)) == int(picture.group(2)):
+                # '![page 3](page003.png)' opens page 3, as '[PAGE 3]' does
+                builder.page_marker(int(picture.group(1)), line_no, raw)
             else:
                 builder.unclassified(stripped, line_no, raw)
             continue
@@ -410,12 +426,18 @@ def parse_lines(
                 builder.unclassified(stripped, line_no, raw)
             continue
 
-        # 8 (checked early). lines that look structural but are not interpreted
-        if (
-            stripped.startswith(("```", "~~~", ">", "<!--"))
-            or _RULE_LINE_RE.fullmatch(stripped)
-            or _HTML_LINE_RE.match(stripped)
-        ):
+        # a rule line on its own is a separator. Right under a line of text it could
+        # turn that line into a heading for another tool: then it is not interpreted
+        if _RULE_LINE_RE.fullmatch(stripped):
+            if index >= 2 and lines[index - 2].strip():
+                builder.unclassified(stripped, line_no, raw)
+            else:
+                builder.separator(line_no, raw)
+            continue
+
+        # 8 (checked early). lines that look structural but are not interpreted.
+        # A line that starts with '>' is not one of them: it is text (7)
+        if stripped.startswith(("```", "~~~", "<!--")) or _HTML_LINE_RE.match(stripped):
             builder.unclassified(stripped, line_no, raw)
             continue
 

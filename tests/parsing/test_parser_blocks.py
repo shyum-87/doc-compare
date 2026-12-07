@@ -252,8 +252,6 @@ def test_a_number_and_dot_after_a_number_and_dot_is_not_read_as_a_list_item(pars
         "```",
         "```python",
         "~~~",
-        "> 인용문",
-        ">붙여 쓴 인용문",
         "---",
         "***",
         "___",
@@ -283,6 +281,71 @@ def test_structural_lines_that_are_not_interpreted(parse, line):
 
 
 def test_an_unclassified_line_does_not_hide_its_neighbours(parse):
-    elements, findings = parse("[PAGE 1]\n앞 문단이다.\n> 인용문\n뒤 문단이다.")
+    elements, findings = parse("[PAGE 1]\n앞 문단이다.\n<div>\n뒤 문단이다.")
     assert [element.kind for element in elements[1:]] == ["paragraph", "unclassified", "paragraph"]
     assert [finding.line_start for finding in findings] == [3]
+
+
+@pytest.mark.parametrize("line", ["> 인용문", ">붙여 쓴 줄", "> => 다음 단계", ">"])
+def test_a_line_that_starts_with_an_angle_bracket_is_text(parse, line):
+    elements, findings = parse("[PAGE 1]\n" + line)
+    assert elements[1].kind == "paragraph"
+    assert elements[1].text == line
+    assert findings == ()
+
+
+@pytest.mark.parametrize("line", ["---", "***", "___", "- - -", "-----"])
+def test_a_rule_line_on_its_own_is_a_separator(parse, line):
+    elements, findings = parse("[PAGE 1]\n문단이다.\n\n" + line + "\n\n뒤 문단이다.")
+    assert [element.kind for element in elements] == [
+        "page_marker",
+        "paragraph",
+        "separator",
+        "paragraph",
+    ]
+    assert elements[2].text == "" and elements[2].raw == line
+    assert findings == ()
+
+
+def test_a_rule_line_right_under_text_is_not_interpreted(parse):
+    elements, findings = parse("[PAGE 1]\n제목처럼 보이는 줄\n---")
+    assert elements[2].kind == "unclassified"
+    assert _codes(findings) == ["UNCLASSIFIED_LINE"]
+
+
+def test_a_rule_line_before_the_first_page_is_not_content(parse):
+    elements, findings = parse("---\n\n[PAGE 1]\n문단이다.")
+    assert [element.kind for element in elements] == ["separator", "page_marker", "paragraph"]
+    assert findings == ()
+
+
+def test_the_picture_of_a_page_opens_the_page(parse):
+    elements, findings = parse(
+        "![page 1](page001.png)\n첫 쪽이다.\n![page 2](page002.png)\n둘째 쪽이다."
+    )
+    assert [element.kind for element in elements] == [
+        "page_marker",
+        "paragraph",
+        "page_marker",
+        "paragraph",
+    ]
+    assert [element.page for element in elements if element.kind == "page_marker"] == [1, 2]
+    assert [element.locator.page for element in elements] == [1, 1, 2, 2]
+    assert findings == ()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "![page 1](page002.png)",
+        "![Page 1](page001.png)",
+        "![page 1](page001.jpg)",
+        "![page 1](other001.png)",
+        "![page 1](page001.png) 뒤에 글",
+        '![page 1](page001.png "제목")',
+    ],
+)
+def test_a_picture_of_a_page_in_another_form_is_not_interpreted(parse, line):
+    elements, findings = parse("[PAGE 1]\n" + line)
+    assert elements[1].kind == "unclassified"
+    assert _codes(findings) == ["UNCLASSIFIED_LINE"]

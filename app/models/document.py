@@ -83,12 +83,18 @@ class Image(ElementBase):
     title: str
 
 
+class Separator(ElementBase):
+    """A rule line (---, ***, ___). It holds no text."""
+
+    kind: Literal["separator"] = "separator"
+
+
 class Unclassified(ElementBase):
     kind: Literal["unclassified"] = "unclassified"
 
 
 Element = Annotated[
-    Union[PageMarker, Heading, Paragraph, ListItem, Table, Image, Unclassified],
+    Union[PageMarker, Heading, Paragraph, ListItem, Table, Image, Separator, Unclassified],
     Field(discriminator="kind"),
 ]
 

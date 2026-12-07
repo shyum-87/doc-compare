@@ -11,7 +11,7 @@ import pytest
 
 from app.models.findings import IngestResult
 from app.parsing.__main__ import main
-from app.parsing.batch import detect_language, find_documents
+from app.parsing.batch import detect_language, find_documents, masked_form
 
 ROOT = Path(__file__).resolve().parents[2]
 KOREAN = ROOT / "tests/fixtures/rag_ko/sample_bakery_sop.md"
@@ -223,3 +223,33 @@ def test_a_folder_without_such_lines_has_an_empty_count(caplog, tmp_path):
     assert _run(caplog, str(root), "--out", str(out)) == 0
     assert _summary(out)["unclassified"] == {}
     assert "unclassified:" not in caplog.text
+
+
+def test_the_form_of_a_page_like_line_is_shown_without_its_text(caplog, tmp_path):
+    root, out = tmp_path / "in", tmp_path / "out"
+    folder = root / "doc"
+    folder.mkdir(parents=True)
+    lines = [
+        "[PAGE 1]",
+        "![Page 1](<images/page_000.png>)",
+        "본문",
+        "![Page 2](<images/page_001.png>)",
+        "[PAGE 3] 비밀 글",
+    ]
+    (folder / "rag.md").write_bytes("\n".join(lines).encode("utf-8"))
+    assert _run(caplog, str(root), "--out", str(out)) == 1
+
+    summary = _summary(out)
+    assert summary["page_like_forms"] == {
+        "![Aaaa 9](<aaaaaa/aaaa_999.aaa>)": 2,
+        "[AAAA 9] aa a": 1,
+    }
+    assert summary["page_like_first"] == "![Aaaa 1](<aaaaaa/aaaa_000.aaa>)"
+    assert "page_marker_like form (2 lines): ![Aaaa 9](<aaaaaa/aaaa_999.aaa>)" in caplog.text
+    assert "first picture line: ![Aaaa 1](<aaaaaa/aaaa_000.aaa>)" in caplog.text
+    assert "비밀" not in caplog.text and "images" not in caplog.text
+
+
+def test_masked_form_keeps_only_the_build_of_a_line():
+    assert masked_form("![page 12](Page012.PNG)") == "![aaaa 99](Aaaa999.AAA)"
+    assert masked_form("온도 ２５℃", keep_digits=True) == "aa 99?"

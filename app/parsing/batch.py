@@ -46,6 +46,27 @@ VIETNAMESE_LETTERS = frozenset("ăâđêôơưĂÂĐÊÔƠƯ")
 logger = logging.getLogger("app.parsing.batch")
 
 
+def masked_form(line: str, keep_digits: bool = False) -> str:
+    """The line with every letter turned into 'a' or 'A' and every digit into '9'.
+
+    It shows how a line is built (brackets, spaces, upper case, how many digits) and
+    nothing of what it says, so it can be logged.
+    """
+    out = []
+    for char in line:
+        if char.isdigit():
+            out.append(char if keep_digits and char.isascii() else "9")
+        elif char.isalpha():
+            out.append("A" if char.isupper() else "a")
+        elif char.isspace():
+            out.append(" ")
+        elif char.isascii():
+            out.append(char)
+        else:
+            out.append("?")
+    return "".join(out)
+
+
 @dataclass(frozen=True)
 class Entry:
     """One document of the summary. It holds no name and no text of a document."""
@@ -59,6 +80,8 @@ class Entry:
     elements: Optional[int] = None
     findings: Optional[dict[str, int]] = None
     unclassified: Optional[dict[str, int]] = None  # shape of the line -> count
+    page_like_forms: Optional[dict[str, int]] = None  # masked form -> count
+    page_like_first: Optional[str] = None  # a page picture line, digits kept
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -71,6 +94,8 @@ class Entry:
             "elements": self.elements,
             "findings": self.findings,
             "unclassified": self.unclassified,
+            "page_like_forms": self.page_like_forms,
+            "page_like_first": self.page_like_first,
         }
 
 
@@ -160,6 +185,16 @@ def _read_one(
         for element in document.elements
         if element.kind == "unclassified"
     )
+    page_like = [
+        element.text
+        for document in result.documents
+        for element in document.elements
+        if element.kind == "unclassified" and unclassified_shape(element.text) == "page_marker_like"
+    ]
+    forms = Counter(masked_form(line) for line in page_like)
+    # the digits of a picture line are a page number and a file number: they say why
+    # the line was not read (the two differ, or one starts at 0)
+    pictures = [line for line in page_like if line.startswith("![")]
     return Entry(
         number,
         result.status,
@@ -170,21 +205,29 @@ def _read_one(
         elements=len(result.documents[0].elements) if result.documents else None,
         findings=dict(sorted(counts.items())),
         unclassified=dict(sorted(shapes.items())),
+        page_like_forms=dict(forms.most_common()),
+        page_like_first=masked_form(pictures[0], keep_digits=True) if pictures else None,
     )
 
 
 def _summary(entries: Sequence[Entry]) -> dict[str, Any]:
     totals: Counter[str] = Counter()
     shapes: Counter[str] = Counter()
+    forms: Counter[str] = Counter()
     for entry in entries:
         totals.update(entry.findings or {})
         shapes.update(entry.unclassified or {})
+        forms.update(entry.page_like_forms or {})
     return {
         "parser_version": PARSER_VERSION,
         "documents": len(entries),
         "statuses": dict(sorted(Counter(entry.status for entry in entries).items())),
         "findings": dict(sorted(totals.items())),
         "unclassified": dict(sorted(shapes.items())),
+        "page_like_forms": dict(forms.most_common()),
+        "page_like_first": next(
+            (entry.page_like_first for entry in entries if entry.page_like_first), None
+        ),
         "entries": [entry.as_json() for entry in entries],
     }
 
@@ -289,4 +332,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "unclassified: %s",
             ", ".join(f"{shape}={count}" for shape, count in summary["unclassified"].items()),
         )
+    for form, count in list(summary["page_like_forms"].items())[:5]:
+        logger.info("page_marker_like form (%d lines): %s", count, form)
+    if summary["page_like_first"]:
+        logger.info("page_marker_like first picture line: %s", summary["page_like_first"])
     return max(EXIT_CODES[entry.status] for entry in entries)

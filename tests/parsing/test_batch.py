@@ -157,9 +157,13 @@ def test_a_file_that_cannot_be_read_fails_its_document_only(caplog, tmp_path):
 
 
 def test_no_document_is_exit_code_2(caplog, tmp_path):
-    (tmp_path / "in").mkdir()
+    (tmp_path / "in" / "doc").mkdir(parents=True)
+    (tmp_path / "in" / "doc" / "other-name.md").write_text("text", "utf-8")
     assert _run(caplog, str(tmp_path / "in"), "--out", str(tmp_path / "out")) == 2
+    assert "no file named rag.md or rag_ko.md under the folder (1 .md files" in caplog.text
+    assert "other-name" not in caplog.text
     assert _run(caplog, str(tmp_path / "missing"), "--out", str(tmp_path / "out")) == 2
+    assert "the folder was not found" in caplog.text
     assert not (tmp_path / "out").exists()
 
 

@@ -203,9 +203,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     # A log line names the type of an error only: its message can hold a path or text.
     try:
-        folders = find_documents(args.folder) if args.folder.is_dir() else []
+        if not args.folder.is_dir():
+            logger.error("the folder was not found: check the path, and quote one with spaces")
+            return 2
+        folders = find_documents(args.folder)
         if not folders:
-            logger.error("no document folder (rag.md or rag_ko.md) was found")
+            others = sum(1 for _ in args.folder.rglob("*.md"))
+            logger.error(
+                "no file named %s or %s under the folder (%d .md files of another name)",
+                SOURCE_NAME,
+                TRANSLATED_NAME,
+                others,
+            )
             return 2
         args.out.mkdir(parents=True, exist_ok=True)
         if any(args.out.resolve() == folder.resolve() for folder in folders):
